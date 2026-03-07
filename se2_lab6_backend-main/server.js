@@ -1,33 +1,23 @@
 require('dotenv').config();
 const express = require('express');
-const mysql = require('mysql2');
 const cors = require('cors');
 
 const app = express();
 app.use(cors());
 app.use(express.json());
 
-const db = mysql.createConnection({
-    host: process.env.DB_HOST,
-    user: process.env.DB_USER,
-    password: process.env.DB_PASSWORD,
-    database: process.env.DB_NAME,
-    port: process.env.DB_PORT
-});
+// 🔧 Mock Database (in-memory) for testing without MySQL
+let moodsData = [];
+let idCounter = 1;
 
-db.connect(err => {
-    if (err) return console.error("❌ DB Connection failed:", err);
-    console.log("✅ Connected to Railway MySQL!");
-});
+console.log("✅ Mock database initialized (no MySQL required)");
 
 app.get('/moods', (req, res) => {
-    db.query('SELECT * FROM moods ORDER BY created_at DESC', (err, results) => {
-        if (err) return res.status(500).send(err);
-        res.json(results);
-    });
+    res.json(moodsData.sort((a, b) => new Date(b.created_at) - new Date(a.created_at)));
 });
 
 app.post('/moods', (req, res) => {
+    console.log('📥 POST /moods received:', req.body);
     const { mood_level, journal_entry } = req.body;
     
     // 🤖 AI Logic for Lab 6 Verification
@@ -37,16 +27,27 @@ app.post('/moods', (req, res) => {
     else if (mood_level <= 8) ai_suggestion = "Solid energy! Keep focusing on what makes you happy. 🚀";
     else ai_suggestion = "Incredible vibes! You're absolutely glowing today! 🔥";
 
-    const query = 'INSERT INTO moods (mood_level, journal_entry) VALUES (?, ?)';
-    db.query(query, [mood_level, journal_entry], (err, result) => {
-        if (err) return res.status(500).send(err);
-        // Send the AI response back to the frontend
-        res.status(201).send({ 
-            message: 'Mood recorded!', 
-            ai_response: ai_suggestion 
-        });
+    const newMood = {
+        id: idCounter++,
+        mood_level: parseInt(mood_level),
+        journal_entry,
+        ai_response: ai_suggestion,
+        created_at: new Date().toISOString()
+    };
+
+    moodsData.push(newMood);
+    console.log('✅ Entry saved! Total entries:', moodsData.length);
+    res.status(201).send({ 
+        message: 'Mood recorded!', 
+        ai_response: ai_suggestion 
     });
 });
 
+app.delete('/moods', (req, res) => {
+    moodsData = [];
+    idCounter = 1;
+    res.status(200).send({ message: 'All moods deleted! 🧹' });
+});
+
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => console.log(`🚀 Server vibing on port ${PORT}`));
+app.listen(PORT, '0.0.0.0', () => console.log(`🚀 Server vibing on http://localhost:${PORT}`));
