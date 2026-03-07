@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "homepage": "https://CharlesTBA.github.io/se2_lab6_front",
+  "homepage": "https://kent04-23.github.io/se2_lab6_front",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
